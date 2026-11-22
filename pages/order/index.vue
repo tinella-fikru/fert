@@ -44,10 +44,15 @@ function tibebImage(p: TibebPattern): string | null {
 // Full-view lightbox for a tibeb design
 const preview = ref<TibebPattern | null>(null)
 
+// Steps whose prerequisites are met — the stepper disables the rest.
+function canReach(n: number): boolean {
+  if (n >= 2 && !draft.value.garment_slug) return false
+  if (n >= 3 && !draft.value.tibeb_slug) return false
+  return true
+}
+
 function goTo(n: number) {
-  // Only allow moving to steps whose prerequisites are met
-  if (n >= 2 && !draft.value.garment_slug) return
-  if (n >= 3 && !draft.value.tibeb_slug) return
+  if (!canReach(n)) return
   errors.value = {}
   step.value = n
   window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -121,9 +126,9 @@ useHead({ title: 'Made to Order — FERT' })
 </script>
 
 <template>
-  <div class="mx-auto max-w-5xl px-4 py-14 sm:px-8">
-    <p class="label-caps mb-3 text-gold-deep">Made to order</p>
-    <h1 class="font-display text-display-md">Your garment, begun for you</h1>
+  <div class="mx-auto max-w-5xl px-4 py-section sm:px-8">
+    <p class="label-caps mb-4 text-gold-deep">Made to order</p>
+    <h1 class="font-display text-display-lg">Your garment, begun for you</h1>
 
     <!-- Stepper -->
     <nav aria-label="Order progress" class="mt-10">
@@ -131,8 +136,9 @@ useHead({ title: 'Made to Order — FERT' })
         <li v-for="(s, i) in STEPS" :key="s" class="flex items-center">
           <button
             type="button"
-            class="flex min-h-[44px] items-center gap-2 pr-3 label-caps transition-colors"
-            :class="step === i + 1 ? 'text-ink' : 'text-ink-soft/60 hover:text-ink-soft'"
+            class="flex min-h-[44px] items-center gap-2 pr-3 label-caps transition-colors disabled:cursor-not-allowed"
+            :class="step === i + 1 ? 'text-ink' : 'text-ink-soft/60 hover:text-ink-soft disabled:hover:text-ink-soft/60'"
+            :disabled="!canReach(i + 1)"
             :aria-current="step === i + 1 ? 'step' : undefined"
             @click="goTo(i + 1)"
           >
@@ -435,10 +441,11 @@ useHead({ title: 'Made to Order — FERT' })
             </div>
             <button
               type="button"
-              class="flex min-h-[44px] min-w-[44px] items-center justify-center label-caps text-paper hover:text-gold"
+              class="flex min-h-[44px] min-w-[44px] items-center justify-center text-paper transition-colors hover:text-gold"
+              aria-label="Close preview"
               @click="preview = null"
             >
-              Close ✕
+              <MenuToggle open />
             </button>
           </div>
 

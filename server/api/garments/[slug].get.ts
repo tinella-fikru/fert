@@ -19,6 +19,7 @@ export default defineEventHandler(async (event) => {
     .eq('slug', slug!)
     .eq('published', true)
     .maybeSingle()
+    .retry(false)
 
   if (error) {
     // Schema not applied yet — fall back to the preview catalog.

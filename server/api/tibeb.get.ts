@@ -10,6 +10,7 @@ export default defineEventHandler(async () => {
     .select('*')
     .eq('available', true)
     .order('price_delta_etb')
+    .retry(false)
 
   if (error) {
     // Schema not applied yet — fall back to the preview patterns.

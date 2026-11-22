@@ -26,14 +26,17 @@ export function useOrderDraft() {
   const draft = useState<OrderDraft>('order-draft', emptyDraft)
 
   if (import.meta.client) {
-    const saved = sessionStorage.getItem('fert-order-draft')
-    if (saved && !draft.value.garment_slug) {
-      try {
-        draft.value = { ...emptyDraft(), ...JSON.parse(saved) }
-      } catch {
-        /* corrupt draft — start fresh */
+    // Restore after mount so the first client render matches the server HTML.
+    onMounted(() => {
+      const saved = sessionStorage.getItem('fert-order-draft')
+      if (saved && !draft.value.garment_slug) {
+        try {
+          draft.value = { ...emptyDraft(), ...JSON.parse(saved) }
+        } catch {
+          /* corrupt draft — start fresh */
+        }
       }
-    }
+    })
     watch(
       draft,
       (val) => sessionStorage.setItem('fert-order-draft', JSON.stringify(val)),

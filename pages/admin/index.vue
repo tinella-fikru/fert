@@ -46,18 +46,15 @@ useHead({ title: 'Pipeline — FERT Admin' })
 </script>
 
 <template>
-  <div class="mx-auto max-w-[100rem] px-4 py-10 sm:px-8">
+  <div class="mx-auto max-w-7xl px-4 py-10 sm:px-8">
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div>
         <p class="label-caps mb-2 text-gold-deep">FERT Admin</p>
         <h1 class="font-display text-display-md">Order pipeline</h1>
       </div>
-      <div class="flex items-center gap-4">
-        <NuxtLink to="/admin/garments" class="btn-secondary">Garments</NuxtLink>
-        <NuxtLink to="/admin/designs" class="btn-secondary">Designs</NuxtLink>
-        <NuxtLink to="/admin/appointments" class="btn-secondary">Appointments</NuxtLink>
-        <button type="button" class="btn-primary" @click="refresh()">Refresh</button>
-      </div>
+      <AdminNav>
+        <button type="button" class="btn-secondary !px-4" @click="refresh()">Refresh</button>
+      </AdminNav>
     </div>
 
     <p v-if="pendingCount" class="label-caps mt-6 text-ink-soft">

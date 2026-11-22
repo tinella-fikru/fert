@@ -23,11 +23,11 @@ useHead({ title: 'Your account — FERT' })
 </script>
 
 <template>
-  <div class="mx-auto max-w-5xl px-4 py-14 sm:px-8">
+  <div class="mx-auto max-w-5xl px-4 py-section sm:px-8">
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div>
         <p class="label-caps mb-3 text-gold-deep">Your account</p>
-        <h1 class="font-display text-display-md">
+        <h1 class="font-display text-display-lg">
           {{ user?.firstName ? `Welcome, ${user.firstName}` : 'Welcome' }}
         </h1>
       </div>

@@ -192,7 +192,7 @@ async function remove(d: Garment) {
 </script>
 
 <template>
-  <div class="mx-auto max-w-6xl px-4 py-10 sm:px-8">
+  <div class="mx-auto max-w-7xl px-4 py-10 sm:px-8">
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div>
         <p class="label-caps mb-2 text-gold-deep">FERT Admin</p>
@@ -202,10 +202,7 @@ async function remove(d: Garment) {
           pieces customers browse and choose.
         </p>
       </div>
-      <div class="flex items-center gap-4">
-        <NuxtLink to="/admin" class="btn-secondary">Pipeline</NuxtLink>
-        <NuxtLink to="/admin/garments" class="btn-secondary">Garments</NuxtLink>
-      </div>
+      <AdminNav />
     </div>
 
     <div class="mt-10 grid gap-12 lg:grid-cols-[minmax(0,1fr)_24rem]">

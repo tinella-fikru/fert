@@ -10,6 +10,7 @@ export default defineEventHandler(async () => {
     .select('*')
     .eq('published', true)
     .order('sort_order')
+    .retry(false)
 
   if (error) {
     // Schema not applied yet — serve the preview catalog instead of failing.

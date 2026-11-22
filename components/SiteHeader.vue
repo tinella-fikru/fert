@@ -1,15 +1,31 @@
 <script setup lang="ts">
 /**
  * Site header — ALAÏA-style minimal top bar:
- * two dots + MENU + SEARCH on the left, wordmark center, account/cart right.
- * Solid paper background over content; inverts on dark heroes via `invert` prop
- * being handled by pages that need it (default is paper).
+ * menu on the left, wordmark center, account/order right.
+ * Solid paper background over content.
  */
 const menuOpen = ref(false)
 const route = useRoute()
 
-// Close the drawer on navigation
-watch(() => route.path, () => (menuOpen.value = false))
+const closeMenu = () => (menuOpen.value = false)
+
+// Close the drawer on navigation (backup — links also close it on click)
+watch(() => route.fullPath, closeMenu)
+
+// Lock page scroll while the drawer is open
+watch(menuOpen, (open) => {
+  if (import.meta.client) document.body.style.overflow = open ? 'hidden' : ''
+})
+
+// Escape closes the drawer
+function onKey(e: KeyboardEvent) {
+  if (e.key === 'Escape') closeMenu()
+}
+onMounted(() => window.addEventListener('keydown', onKey))
+onUnmounted(() => {
+  window.removeEventListener('keydown', onKey)
+  document.body.style.overflow = ''
+})
 
 const primaryNav = [
   { label: 'Collections', to: '/collections' },
@@ -32,18 +48,13 @@ const primaryNav = [
           type="button"
           class="flex min-h-[44px] items-center gap-2.5 label-caps"
           :aria-expanded="menuOpen"
+          :aria-label="menuOpen ? 'Close menu' : 'Open menu'"
           aria-controls="site-menu"
           @click="menuOpen = !menuOpen"
         >
-          <span class="flex gap-1" aria-hidden="true">
-            <span class="h-1.5 w-1.5 rounded-full bg-ink" />
-            <span class="h-1.5 w-1.5 rounded-full bg-ink" />
-          </span>
+          <MenuToggle :open="menuOpen" />
           Menu
         </button>
-        <NuxtLink to="/garments" class="hidden min-h-[44px] items-center label-caps sm:flex">
-          Search
-        </NuxtLink>
       </div>
 
       <!-- Center: wordmark -->
@@ -55,7 +66,7 @@ const primaryNav = [
         FERT
       </NuxtLink>
 
-      <!-- Right: account + cart -->
+      <!-- Right: account + order -->
       <div class="flex items-center gap-5">
         <NuxtLink to="/account" class="hidden min-h-[44px] items-center label-caps sm:flex">
           Account
@@ -82,7 +93,7 @@ const primaryNav = [
           v-if="menuOpen"
           class="fixed inset-0 z-overlay bg-ink/40 backdrop-blur-sm"
           aria-hidden="true"
-          @click="menuOpen = false"
+          @click="closeMenu"
         />
       </Transition>
 
@@ -102,10 +113,11 @@ const primaryNav = [
             <span class="label-caps text-paper/60">FERT — Addis Ababa</span>
             <button
               type="button"
-              class="flex min-h-[44px] min-w-[44px] items-center justify-center label-caps"
-              @click="menuOpen = false"
+              class="-mr-2 flex min-h-[44px] min-w-[44px] items-center justify-center text-paper transition-colors hover:text-gold"
+              aria-label="Close menu"
+              @click="closeMenu"
             >
-              Close
+              <MenuToggle open />
             </button>
           </div>
           <ul class="flex flex-1 flex-col justify-center gap-2 px-4 sm:px-8">
@@ -113,6 +125,7 @@ const primaryNav = [
               <NuxtLink
                 :to="item.to"
                 class="group flex items-baseline gap-4 py-2 font-display text-display-md transition-colors hover:text-gold"
+                @click="closeMenu"
               >
                 {{ item.label }}
                 <span
@@ -124,7 +137,9 @@ const primaryNav = [
             </li>
           </ul>
           <div class="flex items-center justify-between border-t border-paper/20 px-4 py-5 sm:px-8">
-            <NuxtLink to="/account" class="label-caps text-paper/70 hover:text-gold">Account</NuxtLink>
+            <NuxtLink to="/account" class="label-caps text-paper/70 hover:text-gold" @click="closeMenu">
+              Account
+            </NuxtLink>
             <span class="label-caps text-paper/40">Est. Addis Ababa</span>
           </div>
         </div>

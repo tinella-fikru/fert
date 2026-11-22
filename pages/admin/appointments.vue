@@ -17,15 +17,30 @@ const filtered = computed(() =>
 
 const FILTERS: (AppointmentStatus | 'all')[] = ['requested', 'confirmed', 'completed', 'cancelled', 'all']
 
+const dateFmt = new Intl.DateTimeFormat('en-GB', {
+  weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+  hour12: false, timeZone: 'Africa/Addis_Ababa',
+})
+
+// Exact slot when booked via the slot picker; legacy rows fall back to the preference.
+function whenLabel(a: Appointment): string {
+  if (a.scheduled_at) return dateFmt.format(new Date(a.scheduled_at))
+  return `${a.preferred_date} · ${a.preferred_time === 'morning' ? 'Morning 9–12' : 'Afternoon 13–18'}`
+}
+
+const actionError = ref('')
 const busyId = ref<string | null>(null)
 async function setStatus(a: Appointment, status: AppointmentStatus) {
   busyId.value = a.id
+  actionError.value = ''
   const prev = a.status
   a.status = status
   try {
     await $fetch(`/api/admin/appointments/${a.id}/status`, { method: 'POST', body: { status } })
-  } catch {
+  } catch (e: unknown) {
     a.status = prev
+    const err = e as { data?: { statusMessage?: string } }
+    actionError.value = err.data?.statusMessage ?? 'Could not update the appointment.'
   } finally {
     busyId.value = null
   }
@@ -35,19 +50,20 @@ useHead({ title: 'Appointments — FERT Admin' })
 </script>
 
 <template>
-  <div class="mx-auto max-w-5xl px-4 py-10 sm:px-8">
+  <div class="mx-auto max-w-7xl px-4 py-10 sm:px-8">
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div>
         <p class="label-caps mb-2 text-gold-deep">FERT Admin</p>
         <h1 class="font-display text-display-md">Appointments</h1>
       </div>
-      <div class="flex items-center gap-4">
-        <NuxtLink to="/admin" class="btn-secondary">Pipeline</NuxtLink>
-        <NuxtLink to="/admin/garments" class="btn-secondary">Garments</NuxtLink>
-        <NuxtLink to="/admin/designs" class="btn-secondary">Designs</NuxtLink>
-        <button type="button" class="btn-primary" @click="refresh()">Refresh</button>
-      </div>
+      <AdminNav>
+        <button type="button" class="btn-secondary !px-4" @click="refresh()">Refresh</button>
+      </AdminNav>
     </div>
+
+    <p v-if="actionError" class="mt-6 border border-danger bg-danger/5 p-4 text-sm text-danger" role="alert">
+      {{ actionError }}
+    </p>
 
     <!-- Filter -->
     <div class="mt-8 flex flex-wrap gap-2" role="group" aria-label="Filter appointments">
@@ -60,7 +76,7 @@ useHead({ title: 'Appointments — FERT Admin' })
         :aria-pressed="filter === f"
         @click="filter = f"
       >
-        {{ f }}
+        <span class="capitalize">{{ f }}</span>
       </button>
     </div>
 
@@ -77,7 +93,7 @@ useHead({ title: 'Appointments — FERT Admin' })
             {{ a.email }}<template v-if="a.phone"> · {{ a.phone }}</template>
           </p>
           <p class="label-caps mt-2 text-gold-deep">
-            {{ a.preferred_date }} · {{ a.preferred_time === 'morning' ? 'Morning 9–12' : 'Afternoon 13–18' }}
+            {{ whenLabel(a) }}
           </p>
           <p v-if="a.purpose" class="mt-2 max-w-measure text-sm italic text-ink-soft">“{{ a.purpose }}”</p>
         </div>

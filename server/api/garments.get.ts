@@ -21,6 +21,7 @@ export default defineEventHandler(async (event) => {
     .select('*, collections(slug, name)')
     .eq('published', true)
     .order('sort_order')
+    .retry(false)
 
   if (typeof category === 'string' && category) {
     query = query.eq('category', category)

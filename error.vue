@@ -7,8 +7,8 @@ const is404 = computed(() => props.error.statusCode === 404)
 </script>
 
 <template>
-  <div class="flex min-h-dvh flex-col bg-paper">
-    <div class="flex flex-1 flex-col items-center justify-center px-4 py-20 text-center">
+  <NuxtLayout>
+    <div class="flex min-h-[70dvh] flex-col items-center justify-center px-4 py-20 text-center">
       <p class="font-mono text-sm text-gold-deep">{{ error.statusCode }}</p>
       <h1 class="mt-4 font-display text-display-lg">
         {{ is404 ? 'This thread ends here.' : 'The loom has jammed.' }}
@@ -24,5 +24,5 @@ const is404 = computed(() => props.error.statusCode === 404)
         Return to FERT
       </button>
     </div>
-  </div>
+  </NuxtLayout>
 </template>

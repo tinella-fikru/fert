@@ -1,46 +1,74 @@
 <script setup lang="ts">
 /**
- * Hard-edged ink overlay that wipes across route changes
- * (design system: slide-in page transitions with hard edge,
- * 400ms power2.inOut each way). Skipped for reduced motion.
+ * Hard-edged ink overlay that covers the screen while a route loads.
+ * It slides in when the new page starts loading (`page:start`) and only
+ * slides away once that page has fully rendered (`page:finish`), so the
+ * user never sees the loader flash open and shut before the page is ready.
+ * Skipped for reduced motion.
  */
 const overlay = ref<HTMLElement>()
-const router = useRouter()
-const { $gsap, $prefersReducedMotion } = useNuxtApp()
+const nuxtApp = useNuxtApp()
+const { $gsap, $prefersReducedMotion } = nuxtApp
 
-let removeBefore: (() => void) | undefined
-let removeAfter: (() => void) | undefined
+let covered = false // overlay fully across the screen
+let finished = false // new page rendered
+let active = false // a transition is in flight
+let safety: ReturnType<typeof setTimeout> | undefined
+const unhooks: (() => void)[] = []
+
+function reveal() {
+  if (!active || !covered || !finished) return
+  clearTimeout(safety)
+  $gsap.to(overlay.value!, {
+    yPercent: -100,
+    duration: 0.35,
+    ease: 'power2.inOut',
+    overwrite: 'auto',
+    onComplete: () => {
+      $gsap.set(overlay.value!, { y: 0, yPercent: 100 })
+      covered = finished = active = false
+    },
+  })
+}
 
 onMounted(() => {
   if (!overlay.value || $prefersReducedMotion) return
+  // Drop the SSR placeholder transform so GSAP does not read it as a px offset.
+  overlay.value.style.transform = ''
+  $gsap.set(overlay.value, { y: 0, yPercent: 100 })
 
-  $gsap.set(overlay.value, { yPercent: 100 })
-
-  removeBefore = router.beforeEach((to, from, next) => {
-    if (to.path === from.path) return next()
-    $gsap.to(overlay.value!, {
-      yPercent: 0,
-      duration: 0.4,
-      ease: 'power2.inOut',
-      onComplete: next,
-    })
-  })
-
-  removeAfter = router.afterEach(() => {
-    // Small delay lets the new page paint under the overlay first.
-    $gsap.to(overlay.value!, {
-      yPercent: -100,
-      duration: 0.4,
-      ease: 'power2.inOut',
-      delay: 0.1,
-      onComplete: () => $gsap.set(overlay.value!, { yPercent: 100 }),
-    })
-  })
+  unhooks.push(
+    nuxtApp.hook('page:start', () => {
+      if (active) return
+      active = true
+      covered = finished = false
+      $gsap.to(overlay.value!, {
+        yPercent: 0,
+        duration: 0.3,
+        ease: 'power2.out',
+        overwrite: 'auto',
+        onComplete: () => {
+          covered = true
+          reveal()
+        },
+      })
+      // Never leave the screen covered if a page fails to finish.
+      safety = setTimeout(() => {
+        covered = finished = true
+        reveal()
+      }, 10000)
+    }),
+    nuxtApp.hook('page:finish', () => {
+      finished = true
+      // Let the new page paint under the overlay before uncovering it.
+      requestAnimationFrame(reveal)
+    }),
+  )
 })
 
 onUnmounted(() => {
-  removeBefore?.()
-  removeAfter?.()
+  clearTimeout(safety)
+  unhooks.forEach((u) => u())
 })
 </script>
 
@@ -48,7 +76,8 @@ onUnmounted(() => {
   <div
     ref="overlay"
     aria-hidden="true"
-    class="pointer-events-none fixed inset-0 z-transition translate-y-full bg-ink"
+    class="pointer-events-none fixed inset-0 z-transition bg-ink"
+    style="transform: translateY(100%)"
   >
     <span
       class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 font-display text-2xl tracking-[0.3em] text-paper"

@@ -12,11 +12,27 @@ const categories = computed(() => {
   return (Object.keys(CATEGORY_LABELS) as GarmentCategory[]).filter((c) => present.has(c))
 })
 
-const filtered = computed(() =>
-  activeCategory.value === 'all'
-    ? garments.value
-    : garments.value.filter((g) => g.category === activeCategory.value),
-)
+const route = useRoute()
+const query = ref(typeof route.query.q === 'string' ? route.query.q : '')
+const searchInput = ref<HTMLInputElement>()
+
+// Header "Search" link lands here with ?search=1 — focus the field.
+onMounted(() => {
+  // Wait out the page-transition wipe before taking focus.
+  if (route.query.search) setTimeout(() => searchInput.value?.focus(), 700)
+})
+
+const filtered = computed(() => {
+  const q = query.value.trim().toLowerCase()
+  return garments.value.filter(
+    (g) =>
+      (activeCategory.value === 'all' || g.category === activeCategory.value) &&
+      (!q ||
+        g.name.toLowerCase().includes(q) ||
+        (g.description ?? '').toLowerCase().includes(q) ||
+        CATEGORY_LABELS[g.category].toLowerCase().includes(q)),
+  )
+})
 
 const grid = ref<HTMLElement>()
 useReveal(grid, { children: true })
@@ -29,8 +45,22 @@ useHead({ title: 'All Garments — FERT' })
     <p class="label-caps mb-4 text-gold-deep">The full atelier</p>
     <h1 class="font-display text-display-lg">Garments</h1>
 
+    <!-- Search -->
+    <div class="mt-10 max-w-md">
+      <label for="garment-search" class="field-label">Search garments</label>
+      <input
+        id="garment-search"
+        ref="searchInput"
+        v-model="query"
+        type="search"
+        class="input-field"
+        placeholder="Name, category…"
+        autocomplete="off"
+      />
+    </div>
+
     <!-- Category filter -->
-    <div class="mt-10 flex flex-wrap gap-2" role="group" aria-label="Filter by category">
+    <div class="mt-6 flex flex-wrap gap-2" role="group" aria-label="Filter by category">
       <button
         type="button"
         class="min-h-[44px] border px-5 label-caps transition-colors duration-200"
@@ -82,7 +112,7 @@ useHead({ title: 'All Garments — FERT' })
     </div>
 
     <p v-if="!filtered.length" class="py-20 text-center text-ink-soft">
-      No garments in this category yet.
+      No garments match your search.
     </p>
   </div>
 </template>

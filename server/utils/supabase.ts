@@ -17,6 +17,9 @@ export function supabaseAdmin(): SupabaseClient {
   return _admin
 }
 
+/** Fail fast when Supabase is unreachable so catalog pages fall back instead of hanging. */
+const CATALOG_TIMEOUT_MS = 3000
+
 /**
  * Anon client — published-catalog reads only (RLS enforced).
  */
@@ -25,6 +28,10 @@ export function supabaseAnon(): SupabaseClient {
     const config = useRuntimeConfig()
     _anon = createClient(config.public.supabaseUrl, config.public.supabaseAnonKey, {
       auth: { persistSession: false },
+      global: {
+        fetch: (input, init) =>
+          fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(CATALOG_TIMEOUT_MS) }),
+      },
     })
   }
   return _anon

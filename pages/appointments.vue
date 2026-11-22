@@ -72,7 +72,7 @@ useHead({
     <section class="texture-paper bg-ink px-4 py-section text-paper sm:px-8">
       <div class="mx-auto max-w-7xl">
         <p class="label-caps mb-4 text-gold">Private appointment with a stylist</p>
-        <h1 class="font-display text-display-lg font-bold">Visit the atelier</h1>
+        <h1 class="font-display text-display-xl font-bold">Visit the atelier</h1>
         <p class="mt-6 max-w-measure leading-relaxed text-paper/70">
           One hour, unhurried — measurements, fabric selection, and a
           conversation about the garment you have in mind. Monday to Saturday
